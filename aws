@@ -1,0 +1,76 @@
+To onboard a new bank (organization) in Fineract, you need to configure a new tenant. Fineract uses a multi-tenant architecture where each tenant (bank) has its own database schema, but they all share the same application instance.
+Here are the steps to onboard a new organization (e.g., "mushreq bank"):
+1. Create a New Database for the Tenant
+You need to create a new database schema for the new organization.
+•
+Log in to your database server (e.g., MySQL/MariaDB).
+•
+Create a new database, for example fineract_mushreq.
+2. Register the New Tenant in the fineract_tenants Database
+Fineract maintains a list of all tenants in a dedicated database usually named fineract_tenants. You need to insert records into the tenants and tenant_server_connections tables.
+Step 2a: Insert Connection Details First, add the database connection details for the new tenant into tenant_server_connections.
+SQL
+INSERT INTO tenant_server_connections (
+    schema_name,
+    schema_server,
+    schema_server_port,
+    schema_username,
+    schema_password,
+    auto_update,
+    pool_initial_size,
+    pool_validation_interval,
+    pool_remove_abandoned,
+    pool_remove_abandoned_timeout,
+    pool_log_abandoned,
+    pool_abandon_when_percentage_full,
+    pool_test_on_borrow,
+    pool_max_active,
+    pool_min_idle,
+    pool_max_idle,
+    pool_suspect_timeout,
+    pool_time_between_eviction_runs_millis,
+    pool_min_evictable_idle_time_millis
+) VALUES (
+    'fineract_mushreq',  -- The name of the DB you created in Step 1
+    'localhost',         -- DB Host
+    '3306',              -- DB Port
+    'root',              -- DB Username
+    'mysql',             -- DB Password
+    1,                   -- Auto update (1 = true)
+    5, 30000, 1, 60, 1, 50, 1, 100, 10, 20, 60, 30000, 60000
+);
+Show full code block
+Step 2b: Link Tenant to Connection Now, link the new organization to the connection you just created. You'll need the id generated from the previous insert (let's assume it is 2).
+SQL
+INSERT INTO tenants (
+    identifier,
+    name,
+    timezone_id,
+    oltp_id,
+    report_id
+) VALUES (
+    'mushreq',           -- The Tenant Identifier (used in API headers)
+    'Mushreq Bank',      -- Organization Name
+    'Asia/Dubai',        -- Timezone
+    2,                   -- ID from tenant_server_connections (OLTP)
+    2                    -- ID from tenant_server_connections (Report)
+);
+3. Restart Fineract
+Once the database records are inserted, restart the Fineract application. During startup, Fineract's TenantDatabaseUpgradeService will detect the new tenant and automatically run the Liquibase migrations to populate the fineract_mushreq database with the necessary tables and initial data.
+4. Access the New Tenant
+You can now access the new organization using the Fineract API or UI.
+•
+Header: Fineract-Platform-TenantId: mushreq
+•
+Default Credentials: admin / password (You should change this immediately).
+Summary Checklist
+1.
+Database: Create fineract_mushreq DB.
+2.
+Config: Insert row into tenant_server_connections in fineract_tenants DB.
+3.
+Config: Insert row into tenants in fineract_tenants DB.
+4.
+Action: Restart Fineract Server.
+5.
+Verify: Call API with Fineract-Platform-TenantId: mushreq.
