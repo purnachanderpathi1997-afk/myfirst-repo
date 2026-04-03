@@ -1,3 +1,5 @@
+hey everyone
+
 To onboard a new bank (organization) in Fineract, you need to configure a new tenant. Fineract uses a multi-tenant architecture where each tenant (bank) has its own database schema, but they all share the same application instance.
 Here are the steps to onboard a new organization (e.g., "mushreq bank"):
 1. Create a New Database for the Tenant
